@@ -1,10 +1,10 @@
 # XYZ Events · Event Management System
 
-Individual Wipro COE .NET capstone. Phase 0 sets up delivery. Phase 1 delivers account registration, secure sign-in, three role policies, profile changes, reset mail, session rotation and the SQL Server schema.
+Individual Wipro COE capstone for XYZ Events Pvt Ltd. Angular client, ASP.NET Core 10 API, Identity with JWT sessions, EF Core and SQL Server. The local SQLite mode lets you demonstrate all roles without Docker.
 
 ## Run the demo on Windows
 
-Extract the ZIP to a normal folder and double-click **Start-Demo.cmd**. Keep the terminal open. On the first run the launcher restores dependencies and uses Windows Package Manager to install the .NET 10 SDK if needed. Open **http://localhost:5080** if the browser does not open automatically. Choose **Run participant demo**. Each row shows the actual API response. Press Ctrl+C in the terminal to stop.
+Extract the ZIP to a normal folder and double-click **Start-Demo.cmd**. Keep the terminal open. On the first run the launcher restores dependencies and uses Windows Package Manager to install the .NET 10 SDK if needed. Open **http://localhost:5080** if the browser does not open automatically. Choose **View event** to see details or **Sign in** to book. Press Ctrl+C in the terminal to stop.
 
 On macOS or Linux with .NET 10 installed, run from the extracted directory:
 
@@ -12,13 +12,16 @@ On macOS or Linux with .NET 10 installed, run from the extracted directory:
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Ems.Api --no-launch-profile --urls http://localhost:5080
 ```
 
-### Two-minute mentor walkthrough
+### Demonstrate all three roles
 
-1. Run the participant demo. Registration returns 201. Login, profile read and profile update succeed.
-2. Point to the admin request returning **403**. The user has a valid token but lacks the SuperAdmin role.
-3. Follow refresh, logout and the rejected refresh attempt. The final **401** proves the session cannot renew.
-4. Open **API explorer** to try custom inputs. Register and login via /api/v1/auth, then paste only the accessToken in **Authorize**. Try GET /api/v1/me and GET /api/v1/admin/access.
-5. For password reset, call forgot-password, find the code in the local console (or Mailpit with Docker), and submit it with email and newPassword to reset-password. Sign in with the new password.
+1. The Windows launcher opens the Angular event calendar with three sample events. It prints local organiser and admin credentials in the terminal and protects them with your Windows account. Use a new participant account for booking.
+2. As **Participant**, open **Sign in → Create account**, register, then select **View event → Reserve a seat**. **My bookings** shows the reservation, cancellation control and booking updates.
+3. Sign in as **Organiser**. In **Event studio**, create a draft with capacity 1, enable its waitlist, and publish it. Choose a start more than 24 hours away to demonstrate cancellation.
+4. Book from two participant accounts. The second account joins the waitlist. Cancel the first booking and verify the second participant is promoted.
+5. In the organiser's roster, mark the confirmed participant present. Open **Reports** to see the count and download CSV.
+6. As **SuperAdmin**, open **Accounts** to change participant/organiser roles. The admin can also manage all events and export global reports.
+
+The original eight-step account demo is available at /demo.html in local development. Its recording is in docs/Phase-1-demo.mp4.
 
 ## SQL Server and local mail
 
@@ -36,7 +39,7 @@ Set **Seed__SuperAdmin__Email** and **Seed__SuperAdmin__Password** before launch
 
 ## Verification from this build
 
-The Release solution compiled without warnings or errors. All ten tests passed. The account integration test also passed against a fresh SQL Server 2022 database created by the included EF migration. It exercised seeded admin and organiser access, participant role denial, token replay rejection, profile editing and password reset. The eight-step live browser demo passed against the SQLite development database. GitHub-hosted checks and an Azure-hosted smoke test require connected accounts.
+All 11 Release tests passed on the local stack. Both integration tests also passed against fresh SQL Server 2022 databases. Fifty concurrent requests for a ten-seat event produced ten confirmed bookings and forty waitlist entries. The test also checks duplicate rejection, cross-account ownership, promotion, capacity changes, attendance and cancellation history. The browser walkthrough exercises Angular registration, booking, organiser attendance and reports, and admin accounts. No Azure smoke test has run yet.
 
 ## Build and verify
 
@@ -50,13 +53,15 @@ dotnet ef migrations script --idempotent --configuration Release --no-build -p s
 
 The tests cover lifecycle and capacity, input validation and the account journey. CI also runs the integration test with EMS_TEST_SQL pointing to a fresh SQL Server database. The local demo uses a separate SQLite database. Its JWT signing key changes on restart unless Jwt__Key is configured. Never expose Development mode publicly. Reset codes appear in local console output only when SMTP is absent in Development.
 
-## Publish to your own accounts
+## Development and delivery
 
-**GitHub.** Install Git, GitHub CLI and Python 3, configure your own Git author identity, then run `gh auth login` and `gh auth refresh -s project,workflow`. From this folder run `python scripts/github_setup.py`. It creates a private repository named event-management-system, pushes main and develop, creates four milestones, five labels and all 39 roadmap issues, populates the project board and requests repository protection. Private repository plan limits can affect protection and secret scanning. To demonstrate PR checks, create a feature branch and open a pull request against main. Review its verify check before merging.
+The Angular source lives in web/src. The compiled bundle is checked in so the Windows launcher needs only .NET. After frontend edits, run `npm ci` and `npm run build` from web. CI recompiles the frontend, builds the .NET solution, runs its tests, and repeats integration tests on SQL Server.
+
+The public project is [eshu2004-design/event-management-system1](https://github.com/eshu2004-design/event-management-system1). The deployment workflow is manually dispatched after Azure is configured.
 
 **Azure Phase 0.** Using Azure CLI, sign in with `az login` and select your intended subscription. Run `python scripts/azure_setup.py --region REGION --amount MONTHLY_BUDGET --email ALERT_ADDRESS`. Use the region, currency amount and inbox you intend. The script creates rg-xyz-events and a budget notification at 80%. A budget sends alerts and does not cap charges.
 
-**Deployment.** Phase 4 owns the public deployment. A manual GitHub Actions workflow is included for an existing compatible Linux App Service and Azure SQL database. Configure .NET 10, HTTPS Only, production mode, ConnectionStrings__SqlServer, Jwt__Key (random key of at least 32 bytes), SMTP settings and seed credentials as App Service settings. The database identity needs migration privileges for this foundation. Configure an Azure federated credential for the repository's azure environment, assign scoped deployment access, and set AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID and AZURE_WEBAPP_NAME as GitHub environment variables. Dispatch **Deploy approved foundation** on main. The workflow tests, publishes and checks the live /health endpoint. Confirm the free offer and spending settings in your own subscription before provisioning paid resources.
+**Deployment.** A manual GitHub Actions workflow is included for an existing compatible Linux App Service and Azure SQL database. Configure .NET 10, HTTPS Only, production mode, ConnectionStrings__SqlServer, Jwt__Key (random key of at least 32 bytes), SMTP settings and seed credentials as App Service settings. The database identity needs migration privileges for this foundation. Configure an Azure federated credential for the repository's azure environment, assign scoped deployment access, and set AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID and AZURE_WEBAPP_NAME as GitHub environment variables. Dispatch **Deploy Event Management System** on main. The workflow tests, publishes and checks the live /health endpoint. Confirm the free offer and spending settings in your own subscription before provisioning paid resources.
 
 ## Roadmap
 
@@ -72,4 +77,4 @@ The tests cover lifecycle and capacity, input validation and the account journey
 
 ## Preview and workstation setup
 
-Open **docs/Phase-1-demo.mp4** for a 12-second recording of the verified browser journey. The optional **scripts/install-tools.ps1** installs the wider Phase 0 Windows developer toolchain. The demo launcher handles its own smaller set of prerequisites.
+Watch the [full application walkthrough](docs/Event-management-demo.mp4) or the [original account demo](docs/Phase-1-demo.mp4). The optional **scripts/install-tools.ps1** installs the wider Phase 0 Windows developer toolchain. The demo launcher handles its own smaller set of prerequisites.
