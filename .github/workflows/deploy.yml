@@ -1,4 +1,4 @@
-name: Deploy approved foundation
+name: Deploy Event Management System
 on: workflow_dispatch
 permissions:
   contents: read

@@ -87,6 +87,7 @@ builder
     });
 builder.Services.AddAuthorization(o =>
 {
+    o.AddPolicy("Manage", p => p.RequireRole(Roles.SuperAdmin, Roles.Organiser));
     o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
     foreach (var role in new[] { Roles.Participant, Roles.Organiser, Roles.SuperAdmin })
         o.AddPolicy(role, p => p.RequireRole(role));
@@ -159,18 +160,17 @@ if (!dev)
 if (dev)
 {
     app.UseCors();
-    app.UseStaticFiles();
+
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapHealthChecks("/health").AllowAnonymous();
-app.MapGet("/", () =>
-        dev ? Results.Redirect("/demo.html") : Results.Ok(new { service = "XYZ Events" })
-    )
-    .AllowAnonymous();
+app.MapOperations();
 app.MapAccounts();
 await Bootstrap.Initialize(app);
 await app.RunAsync();

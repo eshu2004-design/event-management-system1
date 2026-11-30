@@ -62,6 +62,27 @@ public static class Bootstrap
                 throw new InvalidOperationException("Seed address belongs to another role.");
             await tx.CommitAsync();
         }
+        if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Demo:SeedEvents")
+            && app.Configuration["Seed:Organiser:Email"] is string owner && !await db.Set<Ems.Domain.Event>().AnyAsync())
+        {
+            var organiser = await users.FindByEmailAsync(owner);
+            var now = DateTimeOffset.UtcNow;
+            var samples = new[] {
+                ("Design Systems Workshop", "Studio 3 · Bengaluru", "Build a reusable component library in a hands-on afternoon session.", 3, 24),
+                ("Cloud Engineering Forum", "Convention Hall · Hyderabad", "Hear from platform teams and discuss practical architecture decisions.", 1, 60),
+                ("Open Source Sprint", "Innovation Lab · Pune", "Work with maintainers on your first contribution.", 5, 16)
+            };
+            var day = 7;
+            foreach (var (title, venue, description, category, capacity) in samples)
+            {
+                var start = now.AddDays(day++);
+                var item = new Ems.Domain.Event(title, organiser!.Id, category, start, start.AddHours(3), start.AddHours(-1), capacity)
+                    { Venue = venue, Description = description };
+                item.Publish(now);
+                db.Add(item);
+            }
+            await db.SaveChangesAsync();
+        }
     }
 
     static void Check(IdentityResult result)

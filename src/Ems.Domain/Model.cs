@@ -70,6 +70,28 @@ public sealed class Event
         Status = EventStatus.Cancelled;
     }
 
+    public void Revise(string title, string description, string venue, int categoryId,
+        DateTimeOffset start, DateTimeOffset end, DateTimeOffset deadline, int capacity, bool waitlist)
+    {
+        if (Status is EventStatus.Cancelled or EventStatus.Completed)
+            throw new InvalidOperationException("This event is closed.");
+        Resize(capacity);
+        Title = title.Trim();
+        Description = description.Trim();
+        Venue = venue.Trim();
+        CategoryId = categoryId;
+        StartsAt = start;
+        EndsAt = end;
+        RegistrationDeadline = deadline;
+        WaitlistEnabled = waitlist;
+    }
+
+    public void Release()
+    {
+        if (ConfirmedCount == 0) throw new InvalidOperationException("No reserved seats.");
+        ConfirmedCount--;
+    }
+
     public void Resize(int capacity)
     {
         if (capacity < 1 || capacity < ConfirmedCount)
@@ -101,6 +123,18 @@ public sealed class Booking
     public DateTimeOffset? CancelledAt { get; private set; }
     public bool? Attended { get; set; }
     public byte[]? RowVersion { get; private set; }
+
+    public void Wait(int position)
+    {
+        Status = BookingStatus.Waitlisted;
+        WaitlistPosition = position;
+    }
+
+    public void Promote()
+    {
+        Status = BookingStatus.Confirmed;
+        WaitlistPosition = null;
+    }
 
     public void Cancel(DateTimeOffset now)
     {

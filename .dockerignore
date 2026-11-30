@@ -8,3 +8,5 @@ TestResults/
 *.user
 *.log
 .git
+**/node_modules/
+**/.build/
