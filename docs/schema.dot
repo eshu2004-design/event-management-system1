@@ -1,0 +1,14 @@
+digraph Foundation {
+ graph [rankdir=LR,bgcolor="white",pad=0.25,nodesep=0.4];
+ node [shape=box,style="rounded,filled",fillcolor="#eff7f2",color="#256057",fontname="Helvetica"];
+ edge [color="#4a665e",fontname="Helvetica",fontsize=10];
+ Account -> Event [label="organises"];
+ Category -> Event [label="classifies"];
+ Account -> Booking [label="holds"];
+ Event -> Booking [label="accepts"];
+ Account -> Session [label="refresh tokens"];
+ Account -> Notification [label="receives"];
+ Event -> Notification [label="optional context"];
+ Account -> UserRole -> Role;
+ AppSetting;
+}

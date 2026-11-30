@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+.env
+*.db*
+TestResults/
+.artifacts/
+*.user
+*.log
+
+__pycache__/

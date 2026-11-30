@@ -1,0 +1,30 @@
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${EMS_SQL_PASSWORD:?Set EMS_SQL_PASSWORD in .env}
+    ports: ["127.0.0.1:1433:1433"]
+    volumes: [sql-data:/var/opt/mssql]
+    healthcheck:
+      test: ["CMD-SHELL", '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1"']
+      interval: 10s
+      retries: 25
+      timeout: 5s
+  mail:
+    image: axllent/mailpit:v1.24
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+  api:
+    build: .
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__SqlServer: "Server=sql;Database=Ems;User Id=sa;Password=${EMS_SQL_PASSWORD};TrustServerCertificate=True"
+      Smtp__Host: mail
+      Smtp__Port: 1025
+      Smtp__Tls: "false"
+    ports: ["127.0.0.1:5080:8080"]
+    depends_on:
+      sql: {condition: service_healthy}
+volumes:
+  sql-data:

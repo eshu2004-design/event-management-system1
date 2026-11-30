@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XYZ Events | Access demo</title>
+<style>
+:root{color-scheme:light;font-family:Inter,system-ui,sans-serif;color:#182f30;background:#f3f5ed}*{box-sizing:border-box}body{margin:0}header{background:#143c39;color:white;padding:20px max(6vw,18px);display:flex;align-items:center;justify-content:space-between}header strong{font-size:1.35rem}a{color:inherit}main{max-width:850px;margin:8vh auto;padding:0 20px}h1{font:normal clamp(2.8rem,8vw,5.6rem)/1.02 Georgia,serif;margin:.3em 0;color:#103c37}p{line-height:1.6}button{background:#18564f;color:white;border:0;border-radius:5px;padding:14px 22px;font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.55}ol{padding:0;list-style:none;counter-reset:step;border-top:1px solid #b2c6ba;margin-top:32px}li{counter-increment:step;border-bottom:1px solid #b2c6ba;display:flex;align-items:center;gap:16px;padding:14px 0}li:before{content:counter(step,decimal-leading-zero);color:#627a70;font:14px monospace}output{margin-left:auto;font:bold 14px monospace}.pass{color:#176951}.fail{color:#a22e26}footer{font-size:.9rem;color:#425c53}
+</style>
+<header><strong>XYZ Events</strong><a href="/swagger">API explorer ↗</a></header>
+<main><h1>Account access demo</h1><p>Follow a new participant from registration to sign-out. Each step calls the running API and displays its HTTP response.</p>
+<button id="run">Run participant demo</button><ol id="steps" aria-live="polite"></ol><footer id="status" role="status">Each run creates a fresh local demo account.</footer></main>
+<script>
+const steps=document.querySelector('#steps'),run=document.querySelector('#run'),statusLine=document.querySelector('#status');
+const plan=['Register a participant','Sign in','Read profile','Update profile','Check admin access','Rotate refresh token','Sign out','Retry revoked refresh token'];
+function render(){steps.replaceChildren(...plan.map(label=>{const row=document.createElement('li');row.append(label,document.createElement('output'));row.lastChild.textContent='—';return row}));}render();
+run.onclick=async()=>{render();run.disabled=true;let index=0,bearer='';
+const email='demo-'+crypto.randomUUID()+'@example.test',password='Demo!'+crypto.randomUUID();
+async function call(path,method,body,expected){const row=steps.children[index++].lastChild;
+ const response=await fetch('/api/v1/'+path,{method,headers:{'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},body:body&&JSON.stringify(body)});
+ row.textContent=response.status+' '+(response.status===expected?'✓':'×');row.className=response.status===expected?'pass':'fail';
+ if(response.status!==expected)throw Error(plan[index-1]+' returned '+response.status);
+ if(response.headers.get('content-type')?.includes('application/json'))return response.json();}
+try{statusLine.textContent='Running…';await call('auth/register','POST',{fullName:'Demo Participant',email,password},201);
+ const session=await call('auth/login','POST',{email,password},200);bearer=session.accessToken;
+ await call('me','GET',undefined,200);await call('me','PUT',{fullName:'Demo Participant Updated',phone:null},204);
+ await call('admin/access','GET',undefined,403);const next=await call('auth/refresh','POST',{refreshToken:session.refreshToken},200);bearer=next.accessToken;
+ await call('auth/logout','POST',{refreshToken:next.refreshToken},204);await call('auth/refresh','POST',{refreshToken:next.refreshToken},401);
+ statusLine.textContent='All checks passed. Admin access was denied and the signed-out refresh token was rejected.';
+}catch(error){statusLine.textContent=error.message;}finally{run.disabled=false;}};
+</script></html>
