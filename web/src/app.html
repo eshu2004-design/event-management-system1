@@ -1,27 +1,27 @@
-<header><a class="brand" href="./" aria-label="XYZ Events home"><i>✳</i> XYZ Events</a><nav aria-label="Main navigation">
+<header><a class="brand" href="./" aria-label="Venueflow home"><i aria-hidden="true">V</i>Venueflow</a><nav aria-label="Main navigation">
 <button [class.active]="page==='events'" (click)="go('events')">Explore</button>
 @if(participant){<button [class.active]="page==='bookings'" (click)="go('bookings')">My bookings</button>}
 @if(manager){<button [class.active]="page==='studio'" (click)="go('studio')">Event studio</button><button [class.active]="page==='reports'" (click)="go('reports')">Reports</button>}
 @if(admin){<button [class.active]="page==='accounts'" (click)="go('accounts')">Accounts</button>}</nav>
-<div class="identity">@if(profile){<button class="quiet" (click)="go('profile')">{{profile.fullName}}</button><button class="outline" (click)="logout()">Sign out</button>}@else{<button class="primary" (click)="sign('login')">Sign in ↗</button>}</div></header>
+<div class="identity">@if(profile){<button class="quiet" (click)="go('profile')">{{profile.fullName}}</button><button class="outline" (click)="logout()">Sign out</button>}@else{<button class="outline" (click)="sign('login')">Log in</button><button class="primary" (click)="sign('register')">Sign up</button>}</div></header>
 <main>
 @if(message){<p class="notice" role="status">{{message}}</p>}
 @if(error && !auth && !form && !rosterEvent && !selected && !confirmAction){<p class="error" role="alert">{{error}}</p>}
-<section class="hero"><div><small>XYZ EVENTS / {{page==='events'?'PROGRAMME':page.toUpperCase()}}</small>
-<h1>@switch(page){@case('events'){Event calendar}@case('studio'){Event studio}@case('bookings'){My bookings}@case('reports'){Event reports}@case('accounts'){User accounts}@default{My profile}}</h1>
-@if(page==='events'){<p>Browse the programme and reserve your place.</p>}
+<section class="hero" [class.discover]="page==='events'"><div>
+<h1>@switch(page){@case('events'){Discover events}@case('studio'){Event studio}@case('bookings'){My bookings}@case('reports'){Event reports}@case('accounts'){User accounts}@default{My profile}}</h1>
+@if(page==='events'){<p>Find workshops, conferences and live experiences. Reserve your place in a few clicks.</p>}
 @if(page==='studio'){<p>Create and publish events, track registrations, and take attendance.</p>}</div>
 @if(page==='studio'){<button class="primary" (click)="edit()">＋ Create event</button>}
-@if(page==='reports' && reports.length){<button class="outline" (click)="exportReports()">Download CSV ↓</button>}</section>
+@if(page==='reports' && reports.length){<button class="outline" (click)="exportReports()">Download CSV</button>}</section>
 @if(loading){<p role="status">Loading…</p>}@else{
 @if(page==='events'||page==='studio'){
 <section class="toolbar"><label>Search events<input type="search" placeholder="Title, venue or keyword" [(ngModel)]="query"></label>
 <label>Category<select [(ngModel)]="category"><option [ngValue]="0">All categories</option>@for(c of categories;track c.id){<option [ngValue]="c.id">{{c.name}}</option>}</select></label>
 <span>{{visible.length}} {{visible.length===1?'event':'events'}}</span></section>
-<section class="cards">@for(e of visible;track e.id){<article><div class="ticket" [attr.data-tone]="e.categoryId%3"><span>{{cat(e.categoryId)}}</span><b>{{e.startsAt|date:'dd'}}</b><strong>{{e.startsAt|date:'MMMM yyyy'}}</strong></div><div class="cardbody">
-<small>{{page==='studio'?e.status: e.confirmedCount>=e.capacity?'FULL':'REGISTRATION'}}</small><h2>{{e.title}}</h2><p>{{e.venue}} · {{e.startsAt|date:'shortTime'}}</p><p class="desc">{{e.description}}</p>
+<section class="cards">@for(e of visible;track e.id){<article><div class="ticket" [attr.data-category]="e.categoryId"><span>{{cat(e.categoryId)}}</span><b>{{e.startsAt|date:'dd'}}</b><strong>{{e.startsAt|date:'MMMM yyyy'}}</strong></div><div class="cardbody">
+<small>{{page==='studio'?e.status: held(e.id)?.status || (open(e)?(e.confirmedCount>=e.capacity?'Waitlist open':'Registration open'):'Registration closed')}}</small><h2>{{e.title}}</h2><p>{{e.venue}} · {{e.startsAt|date:'shortTime'}}</p><p class="desc">{{e.description}}</p>
 <meter [value]="e.confirmedCount" min="0" [max]="e.capacity"></meter><p>{{e.capacity-e.confirmedCount}} of {{e.capacity}} seats available</p>
-<div class="actions">@if(page==='events'){<button class="outline" (click)="selected=e">View event ↗</button>@if(held(e.id)){<span>{{held(e.id)?.status}}</span>}}
+<div class="actions">@if(page==='events'){<button class="outline" (click)="selected=e">View event</button>@if(held(e.id)){<span>{{held(e.id)?.status}}</span>}}
 @else{<button class="quiet" (click)="showRoster(e)">Roster</button>@if(e.status==='Draft'||e.status==='Published'){<button class="quiet" (click)="edit(e)">Edit</button><button class="quiet" (click)="eventAction(e,'cancel')">Cancel</button>}@if(e.status==='Draft'){<button class="primary" (click)="eventAction(e,'publish')">Publish</button>}}</div></div></article>}
 @empty{<p class="empty">{{query||category?'No events match these filters.':page==='studio'?'Create your first event to start taking registrations.':'No published events yet.'}}</p>}</section>}
 @if(page==='bookings'){<div class="rows">@for(b of bookings;track b.id){<div class="row"><div><small>{{b.status}}</small><h3>{{b.title}}</h3><p>{{b.startsAt|date:'medium'}} · {{b.venue}}</p></div>@if(b.status!=='Cancelled'){<button class="outline" (click)="cancel(b)">Cancel booking</button>}</div>}@empty{<p class="empty">Your bookings will appear here. <button class="quiet" (click)="go('events')">Explore events</button></p>}</div>
@@ -48,5 +48,5 @@
 <label class="check"><input type="checkbox" name="wait" [(ngModel)]="form.waitlistEnabled"> Enable waitlist</label><button class="primary" [disabled]="busy">Save event</button></form>}
 @if(selected;as e){<small>{{cat(e.categoryId)}}</small><h2>{{e.title}}</h2><p>{{e.description}}</p><dl><dt>Venue</dt><dd>{{e.venue}}</dd><dt>Starts</dt><dd>{{e.startsAt|date:'medium'}}</dd><dt>Ends</dt><dd>{{e.endsAt|date:'medium'}}</dd><dt>Registration closes</dt><dd>{{e.registrationDeadline|date:'medium'}}</dd><dt>Available seats</dt><dd>{{e.capacity-e.confirmedCount}} / {{e.capacity}}</dd></dl>
 @if(!manager){<button class="primary" [disabled]="busy||!!held(e.id)||!open(e)" (click)="book(e)">{{held(e.id)?.status||(!open(e)?'Registration closed':!profile?'Sign in to register':e.confirmedCount>=e.capacity?'Join waitlist':'Reserve a seat')}}</button>}}
-@if(rosterEvent){<h2>{{rosterEvent.title}}</h2><p>Participants and attendance</p><button class="outline" (click)="exportRoster()">Export CSV ↓</button>@for(a of roster;track a.id){<div class="row"><div><strong>{{a.fullName}}</strong><p>{{a.email}}</p><small>{{a.status}}</small></div>@if(a.status==='Confirmed'){<button class="outline" (click)="attendance(a,!a.attended)">{{a.attended?'Present ✓':'Mark present'}}</button>}</div>}@empty{<p>No registrations yet.</p>}}
+@if(rosterEvent){<h2>{{rosterEvent.title}}</h2><p>Participants and attendance</p><button class="outline" (click)="exportRoster()">Export CSV</button>@for(a of roster;track a.id){<div class="row"><div><strong>{{a.fullName}}</strong><p>{{a.email}}</p><small>{{a.status}}</small></div>@if(a.status==='Confirmed'){<button class="outline" (click)="attendance(a,!a.attended)">{{a.attended?'Present ✓':'Mark present'}}</button>}</div>}@empty{<p>No registrations yet.</p>}}
 @if(confirmAction){<h2>{{confirmLabel}}</h2><div class="actions"><button class="outline" (click)="close()">Go back</button><button class="primary" [disabled]="busy" (click)="confirm()">Confirm</button></div>}</section></div>}

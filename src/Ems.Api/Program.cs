@@ -116,7 +116,7 @@ builder.Services.AddCors(o =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
 {
-    o.SwaggerDoc("v1", new() { Title = "XYZ Events · Foundation API", Version = "v1" });
+    o.SwaggerDoc("v1", new() { Title = "Venueflow · Foundation API", Version = "v1" });
     o.AddSecurityDefinition(
         "Bearer",
         new()

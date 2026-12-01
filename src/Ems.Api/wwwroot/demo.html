@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XYZ Events | Access demo</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Venueflow | Access demo</title>
 <style>
 :root{color-scheme:light;font-family:Inter,system-ui,sans-serif;color:#182f30;background:#f3f5ed}*{box-sizing:border-box}body{margin:0}header{background:#143c39;color:white;padding:20px max(6vw,18px);display:flex;align-items:center;justify-content:space-between}header strong{font-size:1.35rem}a{color:inherit}main{max-width:850px;margin:8vh auto;padding:0 20px}h1{font:normal clamp(2.8rem,8vw,5.6rem)/1.02 Georgia,serif;margin:.3em 0;color:#103c37}p{line-height:1.6}button{background:#18564f;color:white;border:0;border-radius:5px;padding:14px 22px;font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.55}ol{padding:0;list-style:none;counter-reset:step;border-top:1px solid #b2c6ba;margin-top:32px}li{counter-increment:step;border-bottom:1px solid #b2c6ba;display:flex;align-items:center;gap:16px;padding:14px 0}li:before{content:counter(step,decimal-leading-zero);color:#627a70;font:14px monospace}output{margin-left:auto;font:bold 14px monospace}.pass{color:#176951}.fail{color:#a22e26}footer{font-size:.9rem;color:#425c53}
 </style>
-<header><strong>XYZ Events</strong><a href="/swagger">API explorer ↗</a></header>
+<header><strong>Venueflow</strong><a href="/swagger">API explorer ↗</a></header>
 <main><h1>Account access demo</h1><p>Follow a new participant from registration to sign-out. Each step calls the running API and displays its HTTP response.</p>
 <button id="run">Run participant demo</button><ol id="steps" aria-live="polite"></ol><footer id="status" role="status">Each run creates a fresh local demo account.</footer></main>
 <script>

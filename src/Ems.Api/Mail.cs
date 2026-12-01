@@ -28,7 +28,7 @@ public sealed class ResetMail(
         using var message = new MailMessage(
             config["Smtp:From"] ?? "events@localhost",
             address,
-            "XYZ Events password reset",
+            "Venueflow password reset",
             code
         );
         await client.SendMailAsync(message);

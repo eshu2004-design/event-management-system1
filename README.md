@@ -1,4 +1,4 @@
-# XYZ Events · Event Management System
+# Venueflow · Event Management System
 
 Individual Wipro COE capstone for XYZ Events Pvt Ltd. Angular client, ASP.NET Core 10 API, Identity with JWT sessions, EF Core and SQL Server. The local SQLite mode lets you demonstrate all roles without Docker.
 
@@ -14,7 +14,7 @@ ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Ems.Api --no-launch-
 
 ### Demonstrate all three roles
 
-1. The Windows launcher opens the Angular event calendar with three sample events. It prints local organiser and admin credentials in the terminal and protects them with your Windows account. Use a new participant account for booking.
+1. The Windows launcher opens the Angular event calendar with nine sample events. It prints local organiser and admin credentials in the terminal and protects them with your Windows account. Use a new participant account for booking.
 2. As **Participant**, open **Sign in → Create account**, register, then select **View event → Reserve a seat**. **My bookings** shows the reservation, cancellation control and booking updates.
 3. Sign in as **Organiser**. In **Event studio**, create a draft with capacity 1, enable its waitlist, and publish it. Choose a start more than 24 hours away to demonstrate cancellation.
 4. Book from two participant accounts. The second account joins the waitlist. Cancel the first booking and verify the second participant is promoted.
