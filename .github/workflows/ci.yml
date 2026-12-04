@@ -37,7 +37,7 @@ jobs:
         env:
           EMS_TEST_SQL: 'Server=localhost;Database=EmsCI;User Id=sa;Password=CI-only-Test-Db42!;TrustServerCertificate=True'
         run: dotnet test tests/Ems.Api.IntegrationTests -c Release --no-build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-results
@@ -50,7 +50,7 @@ jobs:
           test -s wwwroot/index.html
           echo "$GITHUB_SHA" > wwwroot/build.txt
           zip -qr ../venueflow.zip . -x '*.db*' '*.pdb' 'appsettings.Development.json'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           name: venueflow
