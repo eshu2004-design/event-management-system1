@@ -15,7 +15,7 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet test -c Release
       - run: dotnet publish src/Ems.Api -c Release -o ./publish
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
