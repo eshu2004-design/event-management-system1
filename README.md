@@ -1,4 +1,10 @@
 # Venueflow · Event Management System
+ 
+[Open Venueflow on Azure](https://venueflow-b532aerqu3t5e.azurewebsites.net/)
+
+Choose **Try demo** for isolated Participant, Organiser and Super Admin sessions. **Sign up** creates a real participant. The capstone runs on a single free Linux instance in Central India with Production authentication and SQLite under /home. Use synthetic data for evaluation. For shared production workloads use SQL Server and configure backups. Password recovery requires a verified SMTP sender.
+
+Every main push runs CI and packages the tested build. Automatic publishing requires a main-branch Azure federated identity scoped to this app and the repository variables AZURE_CLIENT_ID, AZURE_TENANT_ID and AZURE_SUBSCRIPTION_ID. Without a client ID the deploy job is skipped. The separate manual deployment workflow below uses the azure environment.
 
 Individual Wipro COE capstone for XYZ Events Pvt Ltd. Angular client, ASP.NET Core 10 API, Identity with JWT sessions, EF Core and SQL Server. The local SQLite mode lets you demonstrate all roles without Docker.
 
@@ -39,7 +45,7 @@ Set **Seed__SuperAdmin__Email** and **Seed__SuperAdmin__Password** before launch
 
 ## Verification from this build
 
-All 11 Release tests passed on the local stack. Both integration tests also passed against fresh SQL Server 2022 databases. Fifty concurrent requests for a ten-seat event produced ten confirmed bookings and forty waitlist entries. The test also checks duplicate rejection, cross-account ownership, promotion, capacity changes, attendance and cancellation history. The browser walkthrough exercises Angular registration, booking, organiser attendance and reports, and admin accounts. No Azure smoke test has run yet.
+All 11 Release tests passed on the local stack. Both integration tests also passed against fresh SQL Server 2022 databases. Fifty concurrent requests for a ten-seat event produced ten confirmed bookings and forty waitlist entries. The test also checks duplicate rejection, cross-account ownership, promotion, capacity changes, attendance and cancellation history. The browser walkthrough exercises Angular registration, booking, organiser attendance and reports, and admin accounts. The [live acceptance test](https://github.com/eshu2004-design/event-management-system1/actions/runs/47397023172) passed registration, login, role restrictions, booking, duplicate rejection, cancellation history and logout. It leaves a synthetic account and cancelled booking.
 
 ## Build and verify
 
