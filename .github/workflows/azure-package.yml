@@ -24,7 +24,9 @@ jobs:
       - run: |
           dotnet publish src/Ems.Api -c Release -o package
           cd package
-          test -f wwwroot/index.html && test -f Ems.Api.dll
+          test -s wwwroot/index.html
+          test -s Ems.Api.dll
+          echo "$GITHUB_SHA" > wwwroot/build.txt
           zip -qr ../venueflow.zip . -x '*.db*' '*.pdb' 'appsettings.Development.json'
       - uses: actions/upload-artifact@v4
         with:
