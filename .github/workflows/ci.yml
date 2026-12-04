@@ -42,3 +42,46 @@ jobs:
         with:
           name: test-results
           path: '**/*.trx'
+      - name: Package tested build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          dotnet publish src/Ems.Api -c Release --no-build -o package
+          cd package
+          test -s wwwroot/index.html
+          echo "$GITHUB_SHA" > wwwroot/build.txt
+          zip -qr ../venueflow.zip . -x '*.db*' '*.pdb' 'appsettings.Development.json'
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: venueflow
+          path: venueflow.zip
+          retention-days: 7
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    concurrency: venueflow-live
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: venueflow
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy current main and verify live revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)" = "$GITHUB_SHA"
+          az webapp deploy -g venueflow-xyz_group -n venueflow-b532aerqu3t5e --src-path venueflow.zip --type zip --output none
+          root=https://venueflow-b532aerqu3t5e.azurewebsites.net
+          for attempt in {1..20}; do
+            if [[ "$(curl -fsS --max-time 30 "$root/build.txt")" == "$GITHUB_SHA" && "$(curl -fsS --max-time 30 "$root/health")" == Healthy ]]; then exit 0; fi
+            sleep 6
+          done
+          exit 1
