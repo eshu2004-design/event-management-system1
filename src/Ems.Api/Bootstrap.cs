@@ -62,7 +62,10 @@ public static class Bootstrap
                 throw new InvalidOperationException("Seed address belongs to another role.");
             await tx.CommitAsync();
         }
-        if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Demo:SeedEvents")
+        if ((app.Environment.IsDevelopment() ||
+             (db.Database.IsSqlite() && app.Configuration.GetValue<bool>("Evaluation:SingleInstance")
+              && !await db.Set<Ems.Domain.Event>().AnyAsync()))
+            && app.Configuration.GetValue<bool>("Demo:SeedEvents")
             && app.Configuration["Seed:Organiser:Email"] is string owner)
         {
             var organiser = await users.FindByEmailAsync(owner);
