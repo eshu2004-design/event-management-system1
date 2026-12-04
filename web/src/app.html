@@ -3,7 +3,29 @@
 @if(participant){<button [class.active]="page==='bookings'" (click)="go('bookings')">My bookings</button>}
 @if(manager){<button [class.active]="page==='studio'" (click)="go('studio')">Event studio</button><button [class.active]="page==='reports'" (click)="go('reports')">Reports</button>}
 @if(admin){<button [class.active]="page==='accounts'" (click)="go('accounts')">Accounts</button>}</nav>
-<div class="identity">@if(profile){<button class="quiet" (click)="go('profile')">{{profile.fullName}}</button><button class="outline" (click)="logout()">Sign out</button>}@else{<button class="outline" (click)="sign('login')">Log in</button><button class="primary" (click)="sign('register')">Sign up</button>}</div></header>
+<div class="identity">
+  <button class="demoButton" aria-haspopup="dialog" (click)="demoPanel.showModal()">{{demo?'Switch role':'Try demo'}}</button>
+  @if(profile){
+    <button class="quiet" (click)="go('profile')">{{profile.fullName}}</button>
+    @if(demo){<button class="outline" (click)="exitDemo()">Exit demo</button>}
+    @else{<button class="outline" (click)="logout()">Sign out</button>}
+  } @else {
+    <button class="outline" (click)="sign('login')">Sign in</button>
+    <button class="primary" (click)="sign('register')">Sign up</button>
+  }
+</div></header>
+<dialog #demoPanel class="rolePanel" aria-labelledby="roleHeading">
+  <button class="x" aria-label="Close role selector" (click)="demoPanel.close()">×</button>
+  <h2 id="roleHeading">Explore Venueflow</h2>
+  <p>Choose a role to try its features without signing in. All roles share sample data in this tab.</p>
+  <button (click)="chooseDemo('SuperAdmin')"><strong>Super Admin</strong><span>Manage accounts, change Alex Rao’s role and view reports across events.</span></button>
+  <button (click)="chooseDemo('Participant')"><strong>Participant</strong><span>Reserve a seat, cancel a booking and check your history.</span></button>
+  <button (click)="chooseDemo('Organiser')"><strong>Organiser</strong><span>Create and publish events, manage attendance and export reports.</span></button>
+  <details><summary>Test the waitlist</summary><p>Reserve the only seat in Design Systems Workshop as Participant. Switch to a second participant to join the waitlist, then cancel the first booking.</p>
+    <button class="outline" (click)="chooseDemo('guest2')">Second participant</button></details>
+  @if(demo){<button class="quiet" (click)="resetDemo()">Reset sample data</button>}
+</dialog>
+@if(demo){<aside class="demoStatus"><strong>Demo · {{admin?'Super Admin':manager?'Organiser':'Participant'}}</strong> <span>Changes apply only to sample data in this tab.</span></aside>}
 <main>
 @if(message){<p class="notice" role="status">{{message}}</p>}
 @if(error && !auth && !form && !rosterEvent && !selected && !confirmAction){<p class="error" role="alert">{{error}}</p>}
@@ -28,7 +50,7 @@
 @if(notices.length){<h2>Booking updates</h2>@for(n of notices;track $index){<p class="row">{{n.subject}} <small>{{n.createdAt|date:'short'}}</small></p>}}}
 @if(page==='reports'){<div class="stats"><div><small>Confirmed bookings</small><b>{{total('confirmedCount')}}</b></div><div><small>Total capacity</small><b>{{totalSeats}}</b></div><div><small>Waitlisted</small><b>{{total('waitlisted')}}</b></div><div><small>Attended</small><b>{{total('attended')}}</b></div></div>
 <div class="scroll"><table><thead><tr><th>Event</th><th>Confirmed</th><th>Capacity</th><th>Waitlisted</th><th>Attended</th></tr></thead><tbody>@for(r of reports;track r.id){<tr><td>{{r.title}}</td><td>{{r.confirmedCount}}</td><td>{{r.capacity}}</td><td>{{r.waitlisted}}</td><td>{{r.attended}}</td></tr>}@empty{<tr><td colspan="5">No events to report.</td></tr>}</tbody></table></div>}
-@if(page==='accounts'){@for(u of users;track u.id){<div class="row"><div><small>{{u.role}}</small><h3>{{u.fullName}}</h3><p>{{u.email}}</p></div>@if(u.role!=='SuperAdmin'){<button class="outline" (click)="changeRole(u)">Change role</button>}</div>}}
+@if(page==='accounts'){@for(u of users;track u.id){<div class="row"><div><small>{{u.role}}</small><h3>{{u.fullName}}</h3><p>{{u.email}}</p></div>@if(u.role!=='SuperAdmin' && (!demo || u.id==='alex')){<button class="outline" (click)="changeRole(u)">Change role</button>}</div>}}
 @if(page==='profile' && profile){<form class="sheet" (ngSubmit)="saveProfile()"><label>Email<input [value]="profile.email" readonly></label><label>Full name<input name="name" [(ngModel)]="profile.fullName" required maxlength="100"></label><label>Phone<input name="phone" [(ngModel)]="profile.phone" type="tel"></label><button class="primary" [disabled]="busy">Save profile</button></form>}
 }</main>
 @if(auth||form||selected||rosterEvent||confirmAction){<div class="overlay"><section role="dialog" aria-modal="true" aria-label="Event workspace" class="modal">

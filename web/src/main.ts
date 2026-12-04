@@ -1,4 +1,5 @@
 import 'zone.js';
+import { evaluateAs } from '../src/evaluation.js';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { Component, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -25,8 +26,27 @@ class App {
   query='';category=0; loading=false;busy=false;message='';error=''; auth:AuthMode|null=null; email='';password='';name='';resetCode='';
   form:EventFields|null=null; editing=''; selected:EventRow|null=null; rosterEvent:EventRow|null=null;confirmAction:(()=>Promise<void>)|null=null;confirmLabel='';
   private session:Session|null=null; private refresh:Promise<void>|null=null;
+  demo = sessionStorage.getItem('venueflow-demo-role');
+  chooseDemo(id:string){
+    sessionStorage.setItem('venueflow-demo-role',id);
+    location.reload();
+  }
+  exitDemo(){
+    sessionStorage.removeItem('venueflow-demo-role');
+    location.reload();
+  }
+  resetDemo(){
+    sessionStorage.removeItem('venueflow-evaluation-v1');
+    location.reload();
+  }
   constructor(){void this.init()}
-  async init(){try{this.session=JSON.parse(sessionStorage.getItem('xyz-session')||'null');if(this.session)this.profile=await this.api('/me')}catch{this.save(null)}
+  async init(){
+    if(this.demo){
+      this.profile=await this.api<Profile>('/me');
+      await this.go(this.admin?'accounts':this.manager?'studio':'events');
+      return;
+    }
+    try{this.session=JSON.parse(sessionStorage.getItem('xyz-session')||'null');if(this.session)this.profile=await this.api('/me')}catch{this.save(null)}
     await this.go('events')}
   get manager(){return this.profile?.roles.some(r=>r==='SuperAdmin'||r==='Organiser')??false}
   get admin(){return this.profile?.roles.includes('SuperAdmin')??false}
@@ -39,6 +59,7 @@ class App {
   open(e:EventRow){return Date.parse(e.registrationDeadline)>Date.now() && (e.confirmedCount<e.capacity||e.waitlistEnabled)}
   private save(s:Session|null){this.session=s;if(s)sessionStorage.setItem('xyz-session',JSON.stringify(s));else{sessionStorage.removeItem('xyz-session');this.profile=null}}
   async api<T=unknown>(path:string,method='GET',body?:unknown,retry=true):Promise<T>{
+    if(this.demo) return evaluateAs<T>(this.demo,path,method,body);
     const response=await fetch('/api/v1'+path,{method,headers:{'Content-Type':'application/json',...(this.session?{Authorization:'Bearer '+this.session.accessToken}:{})},body:body===undefined?undefined:JSON.stringify(body)});
     if(response.status===401 && this.session && retry && !path.startsWith('/auth/')){
       this.refresh??=this.api<Session>('/auth/refresh','POST',{refreshToken:this.session.refreshToken},false).then(s=>this.save(s)).catch(()=>{this.save(null);this.auth='login';throw Error('Please sign in again.')}).finally(()=>this.refresh=null);
