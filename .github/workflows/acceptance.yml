@@ -1,0 +1,43 @@
+name: Azure participant acceptance test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/acceptance.yml']
+permissions: {}
+jobs:
+  participant:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Verify live registration, booking, duplicate rejection and cancellation
+        shell: python
+        run: |
+          import requests, secrets
+          root = 'https://venueflow-b532aerqu3t5e.azurewebsites.net'
+          s = requests.Session()
+          def call(path, data=None, method='GET', codes=(200,201,204)):
+              r = s.request(method, root+'/api/v1'+path, json=data, timeout=60, allow_redirects=False)
+              assert r.status_code in codes, (path,r.status_code)
+              return r.json() if r.content and 'json' in r.headers.get('Content-Type','') else None
+          assert s.get(root+'/health',timeout=120).text.strip()=='Healthy'
+          e = next(x for x in call('/events') if x['title']=='Design Systems Workshop' and x['capacity']-x['confirmedCount']>2)
+          cred = dict(email='acceptance-'+secrets.token_hex(6)+'@venueflow.example', password='Vf9!'+secrets.token_urlsafe(32))
+          call('/auth/register',dict(cred,fullName='Venueflow Test Participant'),'POST')
+          login=call('/auth/login',cred,'POST')
+          s.headers['Authorization']='Bearer '+login['accessToken']
+          path='/participant/events/'+e['id']+'/book'
+          history='/participant/bookings'
+          try:
+              call('/manage/events',codes=(403,))
+              assert call(path,method='POST')['status']=='Confirmed'
+              call(path,method='POST',codes=(409,400))
+              assert len(call(history))==1
+          finally:
+              for item in call(history):
+                  if item['status']!='Cancelled':
+                      call(history+'/'+item['id']+'/cancel',method='POST')
+              records=call(history)
+              call('/auth/logout',dict(refreshToken=login['refreshToken']),'POST')
+          assert len(records)==1 and records[0]['status']=='Cancelled'
+          print('Live account, role restriction, reservation, duplicate rejection, cancellation history and logout passed.')
