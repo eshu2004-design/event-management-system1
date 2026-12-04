@@ -17,7 +17,19 @@ var config = builder.Configuration;
 var dev = builder.Environment.IsDevelopment();
 builder.Host.UseSerilog((_, log) => log.Enrich.FromLogContext().WriteTo.Console());
 var connection = config.GetConnectionString("SqlServer");
-if (!dev && string.IsNullOrWhiteSpace(connection))
+// Explicit single-instance Azure capstone mode. Keep production auth and mail policies.
+var hostedEvaluation = config.GetValue<bool>("Evaluation:SingleInstance")
+    && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"))
+    && string.IsNullOrWhiteSpace(connection);
+if (hostedEvaluation)
+{
+    connection = null;
+    const string path = "/home/venueflow.db";
+    // Pre-create the file so EF does not enable WAL on a network share.
+    using var file = File.Open(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite);
+    config["ConnectionStrings:Demo"] = $"Data Source={path};Pooling=False";
+}
+if (!dev && !hostedEvaluation && string.IsNullOrWhiteSpace(connection))
     throw new InvalidOperationException("Configure ConnectionStrings__SqlServer.");
 builder.Services.AddDbContext<Database>(o =>
 {
