@@ -1,0 +1,46 @@
+name: Venueflow Azure package
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/azure-package.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: cd web && npm ci && npm run build
+      - run: dotnet test -c Release
+      - run: |
+          dotnet publish src/Ems.Api -c Release -o package
+          cd package
+          test -f wwwroot/index.html
+          zip -qr ../venueflow.zip . -x '*.db*' '*.pdb' 'appsettings.Development.json'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: venueflow.zip
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - run: gh release create "azure-$GITHUB_SHA" venueflow.zip --target "$GITHUB_SHA" --title "Venueflow Azure package" --notes "Tested App Service build." --prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
