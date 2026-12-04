@@ -138,8 +138,13 @@ public static class Accounts
         );
         auth.MapPost(
                 "/forgot-password",
-                async (EmailRequest input, UserManager<Account> users, IEmailSender mail) =>
+                async (EmailRequest input, UserManager<Account> users, IEmailSender mail,
+                    IConfiguration config, IWebHostEnvironment env) =>
                 {
+                    if (mail is ResetMail && !env.IsDevelopment()
+                        && string.IsNullOrWhiteSpace(config["Smtp:Host"]))
+                        return Results.Problem(statusCode: 503,
+                            detail: "Password reset email is unavailable. Contact the event administrator.");
                     var user = await users.FindByEmailAsync(input.Email.Trim());
                     if (user is { IsActive: true })
                         await mail.SendResetAsync(
